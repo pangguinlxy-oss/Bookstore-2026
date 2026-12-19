@@ -126,6 +126,7 @@ void SuStmt::execute(ExecutionContext& context) {
 }
 
 void LogoutStmt::execute(ExecutionContext& context) {
+    if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
     if(context.accountManager_.getPrivilege(currentUser) < 1 || 
     context.loginStack.empty()) throw OperationResult::ExecutionError;
@@ -140,6 +141,7 @@ void RegisterStmt::execute(ExecutionContext& context) {
 
 void PasswdStmt::execute(ExecutionContext& context) {
     if(context.accountManager_.findAccount(UserID) == -1) throw OperationResult::ExecutionError;
+    if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
     if(CurrentPassword == std::nullopt){
         if(context.accountManager_.getPrivilege(currentUser) == 7) {
@@ -156,6 +158,7 @@ void PasswdStmt::execute(ExecutionContext& context) {
 
 void UseraddStmt::execute(ExecutionContext& context) {
     if(context.accountManager_.findAccount(UserID) != -1) throw OperationResult::ExecutionError;
+    if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
     int curPrivilege = context.accountManager_.getPrivilege(currentUser);
     if(curPrivilege < 3 || Privilege >= curPrivilege) throw OperationResult::ExecutionError;
@@ -163,6 +166,7 @@ void UseraddStmt::execute(ExecutionContext& context) {
 }
 
 void DeleteStmt::execute(ExecutionContext& context) {
+    if (context.loginStack.empty())  throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
     int curPrivilege = context.accountManager_.getPrivilege(currentUser);
     if(curPrivilege != 7) throw OperationResult::ExecutionError;
@@ -174,6 +178,7 @@ void DeleteStmt::execute(ExecutionContext& context) {
 }
 
 void ShowStmt::execute(ExecutionContext& context) {
+    if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
     int curPrivilege = context.accountManager_.getPrivilege(currentUser);
     if(curPrivilege < 1) throw OperationResult::ExecutionError;
@@ -222,6 +227,7 @@ void ShowStmt::execute(ExecutionContext& context) {
 }
 
 void BuyStmt::execute(ExecutionContext& context) {
+    if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
     int curPrivilege = context.accountManager_.getPrivilege(currentUser);
     if(curPrivilege < 1) throw OperationResult::ExecutionError;
@@ -234,6 +240,7 @@ void BuyStmt::execute(ExecutionContext& context) {
 }
 
 void SelectStmt::execute(ExecutionContext& context) {
+    if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
     int curPrivilege = context.accountManager_.getPrivilege(currentUser);
     if(curPrivilege < 3 || context.loginStack.empty()) throw OperationResult::ExecutionError;
@@ -258,6 +265,7 @@ void ModifyStmt::execute(ExecutionContext& context) {
 }
 
 void ImportStmt::execute(ExecutionContext& context) {
+    if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
     int curPrivilege = context.accountManager_.getPrivilege(currentUser);
     std::optional<int> target = context.loginStack.back().selected;

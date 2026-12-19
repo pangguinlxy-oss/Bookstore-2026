@@ -45,13 +45,11 @@ void Parser::check_isbn(const std::string& isbn) {
 }
 
 void Parser::check_bookName(const std::string& str){
-    if(str.empty() || str.size() > 60) {
-        for(unsigned char ch:str){
-            if(ch < 0x21 || ch > 0x7E || ch == '"') throw OperationResult::ParseError;
-        }
-        return;
+    if(str.empty() || str.size() > 60) throw OperationResult::ParseError;
+    for(unsigned char ch:str){
+        if(ch < 0x21 || ch > 0x7E || ch == '"') throw OperationResult::ParseError;
     }
-    throw OperationResult::ParseError;
+    return;
 }
 
 
@@ -207,7 +205,7 @@ std::unique_ptr<Statement> Parser::parsePasswd(std::istringstream& input) {
         if(!input.eof()) throw OperationResult::ParseError;
         return std::make_unique<PasswdStmt>(userID,first,second);
     }
-    return std::make_unique<PasswdStmt>(userID,std::nullopt,second);
+    return std::make_unique<PasswdStmt>(userID,std::nullopt,first);
 }
 
 std::unique_ptr<Statement> Parser::parseUserAdd(std::istringstream& input) {

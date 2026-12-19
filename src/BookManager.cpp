@@ -137,10 +137,10 @@ void BookManager::modify_keyword(const std::string& updated,const std::string& o
     std::vector<std::string> old_keywords = splitKeyword(original);
     std::vector<std::string> new_keywords = splitKeyword(updated);
     for(auto item:old_keywords){
-        author_Index.Delete({item,offset});
+        keyword_Index.Delete({item,offset});
     }
     for(auto item:new_keywords){
-        author_Index.Insert({item,offset});
+        keyword_Index.Insert({item,offset});
     }
 }
 

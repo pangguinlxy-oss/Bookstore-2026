@@ -260,7 +260,7 @@ void ModifyStmt::execute(ExecutionContext& context) {
     }
     if(BookName) context.bookManager_.modify_bookname(*BookName,context.bookManager_.getBookName(*selected),*selected);
     if(Author) context.bookManager_.modify_author(*Author,context.bookManager_.getAuthor(*selected),*selected);
-    if(Keyword) context.bookManager_.modify_author(*Keyword,context.bookManager_.getKeyword(*selected),*selected);
+    if(Keyword) context.bookManager_.modify_keyword(*Keyword,context.bookManager_.getKeyword(*selected),*selected);
     if(Price) context.bookManager_.modify_price(*Price,*selected);
 }
 

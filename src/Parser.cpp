@@ -249,9 +249,9 @@ std::unique_ptr<Statement> Parser::parseShow(std::istringstream& input) {
                 check_isbn(value);
             }
             else if(option == "-name" || option == "-author" || option == "-keyword") {
-                if(iss.peek() != '"' || !(input >> std::quoted(value,'"','\0'))) throw OperationResult::ParseError;
+                if(iss.peek() != '"' || !(iss >> std::quoted(value,'"','\0'))) throw OperationResult::ParseError;
                 check_bookName(value); //是否符合字符要求
-                if(option == "keyword") check_keyWord(value); //如果为keyword 检查是否有重复 是否出现多个关键词
+                if(option == "-keyword") check_keyWord(value); //如果为keyword 检查是否有重复 是否出现多个关键词
             }
             else throw OperationResult::ParseError;
             iss >> std::ws;

@@ -1,0 +1,53 @@
+#pragma once
+#include <cstdint>
+#include "storage/MemoryRiver.hpp"
+#include <optional>
+
+enum class TradeType: std::uint8_t {
+    Income,
+    Expense
+};
+
+struct FinanceRecord{
+    TradeType type;
+    double amount;
+    char operator_[31];
+};
+
+enum class OperationResult: std::uint8_t {
+    Success,
+    ParseError,
+    ExecutionError
+};
+
+struct Log{
+    char operator_[31];//操作者的userID
+    int privilege;
+    char command[21];
+    char target[61];
+    OperationResult result;
+};
+
+class LogManager{
+private:
+    MemoryRiver<FinanceRecord> finance_; //文件头预留一个int，保存总交易笔数
+    MemoryRiver<Log> operations;
+    static std::string resultToString(OperationResult res);
+    static std::string typeToString(TradeType type);
+public:
+    LogManager():finance_("finance.dat"),operations("operations.dat"){}
+    void openLogManager(){
+        finance_.open();
+        operations.open();
+    }
+    void initLogManager(){
+        finance_.initialise();
+        operations.initialise();
+    }
+    void addLog(const Log&);
+    void addFinanceRecord(const FinanceRecord&);
+    void printFinanceSum(std::optional<int>);
+    void printAllLog();
+    void printAllFinance();
+    void printAllEmployee();
+};

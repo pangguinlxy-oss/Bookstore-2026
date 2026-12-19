@@ -1,1 +1,9 @@
 requirements.md
+/bookstore_bug.md
+testcases
+/build/
+/cmake-build-debug/
+/.cache/
+/test_output/
+/.vscode/
+

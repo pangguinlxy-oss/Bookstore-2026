@@ -63,6 +63,7 @@ public:
     const std::string getBookName(int);
     const std::string getAuthor(int);
     const std::string getKeyword(int);
+    const int getQuantity(int);
     void modify_isbn(const std::string&,const std::string&,int);
     void modify_bookname(const std::string&,const std::string&,int);
     void modify_author(const std::string&,const std::string&,int);

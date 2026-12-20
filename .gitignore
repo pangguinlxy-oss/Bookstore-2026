@@ -6,4 +6,10 @@ testcases
 /.cache/
 /test_output/
 /.vscode/
-
+*.dat
+/author_Index
+/bookname_Index
+/isbn_Index
+/keyword_Index
+/debug_data/
+/test_data/

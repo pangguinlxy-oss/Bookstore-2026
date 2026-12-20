@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """
 测试点运行脚本
 自动运行testcases文件夹中的所有测试点并比对结果
@@ -11,7 +12,7 @@ import sys
 from pathlib import Path
 
 # 配置项
-EXECUTABLE = './code'  # 可执行文件路径，根据实际情况修改
+EXECUTABLE = './build/code'  # 可执行文件路径，根据实际情况修改
 CONFIG_FILE = 'testcases/config.json'
 TESTCASES_DIR = 'testcases'
 OUTPUT_DIR = 'test_output'  # 存储测试输出

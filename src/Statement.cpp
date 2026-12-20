@@ -281,6 +281,10 @@ void ImportStmt::execute(ExecutionContext& context) {
 }
 
 void ShowFinanceStmt::execute(ExecutionContext& context) {
+    if(context.loginStack.empty()) throw OperationResult::ExecutionError;
+    std::string currentUser = context.loginStack.back().userID;
+    int curPrivilege = context.accountManager_.getPrivilege(currentUser);
+    if(curPrivilege < 7) throw OperationResult::ExecutionError;
     context.logManager_.printFinanceSum(Count);
 }
 

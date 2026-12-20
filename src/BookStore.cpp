@@ -7,8 +7,11 @@ void BookStore::run(){
     else initBookStore();
     std::string line;
     ExecutionContext context{loginStack,parser_,bookManager_,accountManager_,logManager_};
+    size_t linenumber = 1;
     while(getline(std::cin,line)){
         //跳过空行
+       // std::cerr << "line: " << linenumber << '\n';
+       // linenumber++;
         if(line.find_first_not_of(' ') == std::string::npos) continue;
         Log log{};
         if(!context.loginStack.empty()){

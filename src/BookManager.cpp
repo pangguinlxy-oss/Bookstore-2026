@@ -103,6 +103,11 @@ const std::string BookManager::getKeyword(int offset){
     return target.Keyword;
 }
 
+const int BookManager::getQuantity(int offset){
+    Book target;
+    books_.read(target,offset);
+    return target.Quantity;
+}
 void BookManager::modify_isbn(const std::string& updated,const std::string& original, int offset){
     Book book;
     books_.read(book,offset);

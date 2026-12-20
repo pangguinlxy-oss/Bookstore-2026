@@ -233,6 +233,8 @@ void BuyStmt::execute(ExecutionContext& context) {
     if(curPrivilege < 1) throw OperationResult::ExecutionError;
     int offset = context.bookManager_.find_isbn(ISBN);
     if(offset == -1) throw OperationResult::ExecutionError;
+    int real_quantity = context.bookManager_.getQuantity(offset);
+    if(real_quantity < Quantity) throw OperationResult::ExecutionError;
     double income = context.bookManager_.buyBook(ISBN,Quantity);
     FinanceRecord record{TradeType::Income,income};
     std::strcpy(record.operator_,currentUser.c_str());
@@ -256,6 +258,8 @@ void ModifyStmt::execute(ExecutionContext& context) {
     if(ISBN) {
         std::string original = context.bookManager_.getISBN(*selected);
         if(*ISBN == original) throw OperationResult::ExecutionError;
+        //检查新修改的ISBN是否已经存在
+        if(context.bookManager_.find_isbn(*ISBN) != -1) throw OperationResult::ExecutionError;
         context.bookManager_.modify_isbn(*ISBN,original,*selected);
     }
     if(BookName) context.bookManager_.modify_bookname(*BookName,context.bookManager_.getBookName(*selected),*selected);

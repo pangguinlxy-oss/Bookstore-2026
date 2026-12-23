@@ -3,6 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "MemoryRiver.hpp"
+#include "../LRUCache.hpp"
 
 constexpr int CAPACITY = 1200;
 
@@ -43,31 +44,67 @@ struct Block{
 };
 
 MemoryRiver<Block> storage;
+LRUCache<BlockHeader> HeaderCache{1024};
+LRUCache<Block> BlockCache{8};
 int head = -1;
 
 public:
     void openFile(){
+        HeaderCache.clear();
+        BlockCache.clear();
         storage.open();
         storage.get_info(head,1);
     }
     void closeFile(){
+        HeaderCache.clear();
+        BlockCache.clear();
         storage.close();
     }
 
     explicit BlockList(const string& filename):storage(filename){}
 
     void initialise(){
+        HeaderCache.clear();
+        BlockCache.clear();
         storage.initialise();
         head = -1;
         storage.write_info(head, 1);
     }
+
+    void readHeaderCached(BlockHeader& result,int index){
+        if(HeaderCache.visitData(index,result)) return;
+        storage.readHeader(result,index);
+        HeaderCache.putData(index,result);
+    }
+
+    void readBlockCached(Block& result,int index){
+        if(!BlockCache.visitData(index,result)) {
+            storage.read(result,index);
+            BlockCache.putData(index,result);
+        }
+        HeaderCache.putData(index, result.header);
+    }
+
+    void updateBlockCached(Block& result,int index){
+        storage.update(result,index);
+        BlockCache.putData(index, result);
+        HeaderCache.putData(index,result.header);
+    }
+
+    int appendBlockCached(const Block& result){
+        int offset = storage.write(result);
+        BlockCache.putData(offset, result);
+        HeaderCache.putData(offset,result.header);
+        return offset;
+    }
+
     //服务于Insert Find Delete，找到目标键值对所处的块，返回这个块的文件起始位置
     int locate(const Entry& target,int& previous){//previous为了Delete函数执行后，与前一块合并更方便
         Block block;
         previous = -1;
         int pos = head;
         while(pos != -1){
-            storage.readHeader(block.header,pos);
+            readHeaderCached(block.header,pos);
             Entry max = block.header.max_Entry;
             if(!(max < target)) return pos;
             //本块中没有找到，则判断是否已经为最后一块
@@ -105,7 +142,7 @@ public:
     //负责插入后判断容量并分块，不分块直接写入文件
     void split(Block& block,int pos){
         if(block.header.size <= CAPACITY) {
-            storage.update(block,pos);
+            updateBlockCached(block,pos);
             return;
         }
         Block newBlock;
@@ -117,29 +154,29 @@ public:
         newBlock.header.next = block.header.next;
         block.header.size = CAPACITY / 2;
         block.header.max_Entry = block.data[block.header.size - 1];
-        block.header.next = storage.write(newBlock);
-        storage.update(block,pos);
+        block.header.next = appendBlockCached(newBlock);
+        updateBlockCached(block,pos);
     }
     //负责删除后判断容量并裂块，不裂块直接写入文件
     void merge(Block& block,int pos,int prev_pos){
         //最后一块，考虑能否与前面一块合并
         if(block.header.size >= CAPACITY / 4){
-            storage.update(block,pos);
+            updateBlockCached(block,pos);
             return;
         }
         if(block.header.next == -1){
             if(prev_pos != - 1) {
                 Block prev_block;
-                storage.readHeader(prev_block.header,prev_pos);
+                readHeaderCached(prev_block.header,prev_pos);
                 if(prev_block.header.size + block.header.size <= CAPACITY){
-                    storage.read(prev_block,prev_pos);
+                    readBlockCached(prev_block,prev_pos);
                     for(int i = 0; i < block.header.size; i++){
                         prev_block.data[prev_block.header.size + i] = block.data[i];
                     }
                     prev_block.header.next = -1;
                     prev_block.header.size += block.header.size;
                     prev_block.header.max_Entry = prev_block.data[prev_block.header.size - 1];
-                    storage.update(prev_block,prev_pos);
+                    updateBlockCached(prev_block,prev_pos);
                     return;
                 }
             }
@@ -147,37 +184,37 @@ public:
         //不是最后一块，分别考虑能否与后一块和前一块合并
         else{
             Block next_block;
-            storage.readHeader(next_block.header,block.header.next);
+            readHeaderCached(next_block.header,block.header.next);
             if(block.header.size + next_block.header.size <= CAPACITY){
-                storage.read(next_block,block.header.next);
+                readBlockCached(next_block,block.header.next);
                 for(int i = 0; i < next_block.header.size;i++){
                     block.data[block.header.size + i] = next_block.data[i];
                 }
                 block.header.next = next_block.header.next;
                 block.header.size += next_block.header.size;
                 block.header.max_Entry = block.data[block.header.size - 1];
-                storage.update(block,pos);
+                updateBlockCached(block,pos);
                 return;
             }
             else{
                 if(prev_pos != -1){
                     Block prev_block;
-                    storage.readHeader(prev_block.header,prev_pos);
+                    readHeaderCached(prev_block.header,prev_pos);
                     if(block.header.size + prev_block.header.size <= CAPACITY){
-                        storage.read(prev_block,prev_pos);
+                        readBlockCached(prev_block,prev_pos);
                         for(int i = 0; i < block.header.size; i++){
                             prev_block.data[prev_block.header.size + i] = block.data[i];
                         } 
                         prev_block.header.next = block.header.next;
                         prev_block.header.size += block.header.size;     
                         prev_block.header.max_Entry = prev_block.data[prev_block.header.size - 1];
-                        storage.update(prev_block,prev_pos);    
+                        updateBlockCached(prev_block,prev_pos);    
                         return;         
                     }
                 }
             }
         }
-        storage.update(block,pos);
+        updateBlockCached(block,pos);
     }
     void Insert(const Entry& entry){
         //处理第一条entry
@@ -186,14 +223,14 @@ public:
             block.header.size = 1;
             block.header.max_Entry = entry;
             block.data[0] = entry;
-            head = storage.write(block);
+            head = appendBlockCached(block);
             storage.write_info(head,1);
             return;
         }
         int temp;
         int block_pos = locate(entry,temp);//应该位于的块的文件位置
         Block block;
-        storage.read(block,block_pos);
+        readBlockCached(block,block_pos);
         int pos = lowerBound(block,entry);
         if(pos == block.header.size){
             block.data[block.header.size] = entry;
@@ -220,7 +257,7 @@ public:
         int prev_pos;
         int block_pos = locate(entry,prev_pos);
         Block block;
-        storage.read(block,block_pos);
+        readBlockCached(block,block_pos);
         int entry_pos = binarySearch(block,entry);
         if(entry_pos == -1) return;
         else {
@@ -258,9 +295,9 @@ public:
         int cursor = head;
         Block block;
         while(cursor != -1){
-            storage.readHeader(block.header,cursor);
+            readHeaderCached(block.header,cursor);
             if(entry <= block.header.max_Entry){//这个块中有index
-                storage.read(block,cursor);
+                readBlockCached(block,cursor);
                 int entry_pos = lowerBound(block,entry);
                 if(strcmp(block.data[entry_pos].index,index.c_str()) == 0) return block.data[entry_pos].value;
                 else return -1;
@@ -280,7 +317,7 @@ public:
         int cursor = head;
         Block block;
         while(cursor != -1){
-            storage.readHeader(block.header,cursor);
+            readHeaderCached(block.header,cursor);
             if(entry <= block.header.max_Entry){//这个块中有index
                 storage.read(block,cursor);
                 int entry_pos = lowerBound(block,entry);
@@ -297,7 +334,7 @@ public:
                 //处理整块
                 int current = block.header.next;
                 while(current != -1){
-                    storage.read(block,current);
+                    readBlockCached(block,current);
                     for(int i = 0; i < block.header.size; i++){
                         if(std::strcmp(block.data[i].index , index.c_str())) return res;
                         else res.push_back(block.data[i].value);
@@ -316,7 +353,7 @@ public:
         Block block;
         int cursor = head;
         while(cursor != -1){
-            storage.read(block,cursor);
+            readBlockCached(block,cursor);
             for(int i = 0; i < block.header.size; i++){
                 container.push_back(block.data[i].value);
             }

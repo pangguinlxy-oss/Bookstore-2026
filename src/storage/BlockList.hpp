@@ -319,7 +319,7 @@ public:
         while(cursor != -1){
             readHeaderCached(block.header,cursor);
             if(entry <= block.header.max_Entry){//这个块中有index
-                storage.read(block,cursor);
+                readBlockCached(block,cursor);
                 int entry_pos = lowerBound(block,entry);
                 int i;
                 bool hasFound = false;

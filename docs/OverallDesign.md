@@ -247,7 +247,7 @@ public:
     void printBooks(const std::vector<int>& offsets); // 按 ISBN 字典升序输出给定记录
     void printAll();            // 输出全部记录
 
-    double buyBook(const std::string& isbn, int quantity); // 扣减库存、输出并返回成交金额
+    double buyBook(int offset, int quantity); // 按记录偏移扣减库存、输出并返回成交金额
     void importBook(int offset, int quantity);              // 原地增加库存，交易支出由调用方记录
     int addBook(const std::string& isbn);                // 创建只有ISBN 的记录并返回偏移
 
@@ -256,13 +256,16 @@ public:
     const std::string getBookName(int offset);
     const std::string getAuthor(int offset);
     const std::string getKeyword(int offset);
+    const int getQuantity(int offset); // 按记录偏移读取库存数量
 
-    // 按偏移更新字段
+    // 根据新旧字段值维护相应索引；图书记录通过 updateBook() 写回
     void modify_isbn(const std::string& updated, const std::string& original, int offset);
     void modify_bookname(const std::string& updated, const std::string& original, int offset);
     void modify_author(const std::string& updated, const std::string& original, int offset);
     void modify_keyword(const std::string& updated, const std::string& original, int offset);
-    void modify_price(double newPrice, int offset);
+    // 按文件偏移读取或写回完整图书记录
+    void readBook(Book& target, int offset);
+    void updateBook(Book& target, int offset);
 };
 ```
 
@@ -281,7 +284,7 @@ public:
     void initLogManager(); // 初始化两个文件
     void addLog(const Log& log); // 追加操作日志并更新总条数
     void addFinanceRecord(const FinanceRecord& record); // 追加交易并更新总笔数
-    void printFinanceSum(std::optional<int>)  //计算并输出给定笔数的收支
+    void printFinanceSum(std::optional<int> count); // 计算并输出给定笔数的收支
     void printAllLog();      // 输出系统操作日志
     void printAllFinance();  // 输出逐笔财务记录
     void printAllEmployee(); // 筛选权限为 3 的操作记录并输出员工报告
@@ -318,6 +321,19 @@ public:
 ```
 
 ```cpp
+// 以文件偏移为键的 LRU 缓存，队尾为最近使用项，超出容量时淘汰队头。
+template<class T>
+class LRUCache {
+public:
+    explicit LRUCache(std::size_t capacity);
+    bool visitData(int offset, T& result); // 命中时返回数据并移到队尾，未命中返回 false
+    void putData(int offset, const T& value); // 更新或插入数据，移到队尾并处理容量淘汰
+    void eraseData(int offset); // 删除指定偏移的缓存项，未找到时不做操作
+    void clear(); // 清空缓存链表和查找表，不删除文件数据
+};
+```
+
+```cpp
 template<long long keyCapacity>
 class BlockList {
 private:
@@ -326,9 +342,15 @@ private:
 
 public:
     explicit BlockList(const std::string& filename);
-    void openFile();                                
-    void closeFile();                              
-    void initialise();                               // 创建索引文件，文件头中的首块偏移初始化为 -1
+    void openFile(); // 清空块头和完整块缓存，打开文件并读取首块偏移
+    void closeFile(); // 清空块头和完整块缓存并关闭文件
+    void initialise(); // 清空两份缓存，创建索引文件并将首块偏移初始化为 -1
+
+    // 缓存读写接口：文件偏移为键，修改及追加时同步维护两份缓存
+    void readHeaderCached(BlockHeader& result, int index); // 优先从缓存读取块头
+    void readBlockCached(Block& result, int index); // 优先从缓存读取完整块，并更新块头缓存
+    void updateBlockCached(Block& result, int index); // 写回文件并更新完整块和块头缓存
+    int appendBlockCached(const Block& result); // 追加块、缓存数据并返回文件偏移
 
     // 按键与值插入或删除索引项
     void Insert(const std::string& key, int value);

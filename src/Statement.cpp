@@ -10,7 +10,7 @@ Statement::Statement(std::string cmd) : command(std::move(cmd)) {}
 
 QuitStmt::QuitStmt() : Statement("quit") {}
 
-ExitStmt::ExitStmt() : Statement("exit") {}
+ExitStmt::ExitStmt() : Statement("exit") {}   
 
 SuStmt::SuStmt(std::string userID, std::optional<std::string> password)
     : Statement("su"),
@@ -235,7 +235,7 @@ void BuyStmt::execute(ExecutionContext& context) {
     if(offset == -1) throw OperationResult::ExecutionError;
     int real_quantity = context.bookManager_.getQuantity(offset);
     if(real_quantity < Quantity) throw OperationResult::ExecutionError;
-    double income = context.bookManager_.buyBook(ISBN,Quantity);
+    double income = context.bookManager_.buyBook(offset,Quantity);
     FinanceRecord record{TradeType::Income,income};
     std::strcpy(record.operator_,currentUser.c_str());
     context.logManager_.addFinanceRecord(record);
@@ -255,17 +255,33 @@ void ModifyStmt::execute(ExecutionContext& context) {
     if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::optional<int> selected = context.loginStack.back().selected;
     if(selected == std::nullopt) throw OperationResult::ExecutionError;
+    Book target;
+    context.bookManager_.readBook(target,*selected);
     if(ISBN) {
-        std::string original = context.bookManager_.getISBN(*selected);
-        if(*ISBN == original) throw OperationResult::ExecutionError;
-        //检查新修改的ISBN是否已经存在
+        std::string original = target.ISBN;
+        if(original == *ISBN) throw OperationResult::ExecutionError;
+        //检查新修改的ISBN是否已经存在                
         if(context.bookManager_.find_isbn(*ISBN) != -1) throw OperationResult::ExecutionError;
         context.bookManager_.modify_isbn(*ISBN,original,*selected);
+        std::strcpy(target.ISBN,(*ISBN).c_str());
     }
-    if(BookName) context.bookManager_.modify_bookname(*BookName,context.bookManager_.getBookName(*selected),*selected);
-    if(Author) context.bookManager_.modify_author(*Author,context.bookManager_.getAuthor(*selected),*selected);
-    if(Keyword) context.bookManager_.modify_keyword(*Keyword,context.bookManager_.getKeyword(*selected),*selected);
-    if(Price) context.bookManager_.modify_price(*Price,*selected);
+    if(BookName) {
+        context.bookManager_.modify_bookname(*BookName,target.BookName,*selected);
+        std::strcpy(target.BookName,(*BookName).c_str());
+    }
+    if(Author) {
+        context.bookManager_.modify_author(*Author,target.Author,*selected);
+        std::strcpy(target.Author,(*Author).c_str());
+    }
+    //TODO
+    if(Keyword) {
+        context.bookManager_.modify_keyword(*Keyword,target.Keyword,*selected);
+        std::strcpy(target.Keyword,(*Keyword).c_str());
+    }
+    if(Price) {
+        target.Price = *Price;
+    }
+    context.bookManager_.updateBook(target, *selected);
 }
 
 void ImportStmt::execute(ExecutionContext& context) {

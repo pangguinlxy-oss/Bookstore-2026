@@ -35,6 +35,13 @@ void BookManager::printBook(int offset) {
               << '\n';
 }
 
+void BookManager::readBook(Book& target,int offset){
+    books_.read(target,offset);
+}
+
+void BookManager::updateBook(Book& target,int offset){
+    books_.update(target,offset);
+}
 void BookManager::printBooks(const std::vector<int> &offsets) {
     std::vector<Book> books;
     books.reserve(offsets.size());
@@ -60,11 +67,12 @@ void BookManager::printAll() {
         std::cout << '\n';
         return;
     }
-    printBooks(offsets);
+    for(auto offset:offsets){
+        printBook(offset);
+    }
 }
 
-double BookManager::buyBook(const std::string &isbn, int quantity) {
-    int offset = isbn_Index.Find(isbn);
+double BookManager::buyBook(int offset, int quantity) {
     Book target;
     books_.read(target, offset);
     target.Quantity -= quantity;
@@ -120,39 +128,23 @@ const int BookManager::getQuantity(int offset) {
 }
 void BookManager::modify_isbn(const std::string &updated,
                               const std::string &original, int offset) {
-    Book book;
-    books_.read(book, offset);
-    strcpy(book.ISBN, updated.c_str());
-    books_.update(book, offset);
     isbn_Index.Delete({original, offset});
     isbn_Index.Insert(updated, offset);
 }
 void BookManager::modify_bookname(const std::string &updated,
                                   const std::string &original, int offset) {
-    Book book;
-    books_.read(book, offset);
-    strcpy(book.BookName, updated.c_str());
-    books_.update(book, offset);
     bookname_Index.Delete({original, offset});
     bookname_Index.Insert(updated, offset);
 }
 
 void BookManager::modify_author(const std::string &updated,
                                 const std::string &original, int offset) {
-    Book book;
-    books_.read(book, offset);
-    strcpy(book.Author, updated.c_str());
-    books_.update(book, offset);
     author_Index.Delete({original, offset});
     author_Index.Insert(updated, offset);
 }
 
 void BookManager::modify_keyword(const std::string &updated,
                                  const std::string &original, int offset) {
-    Book book;
-    books_.read(book, offset);
-    strcpy(book.Keyword, updated.c_str());
-    books_.update(book, offset);
     std::vector<std::string> old_keywords = splitKeyword(original);
     std::vector<std::string> new_keywords = splitKeyword(updated);
     for (auto item : old_keywords) {
@@ -161,11 +153,4 @@ void BookManager::modify_keyword(const std::string &updated,
     for (auto item : new_keywords) {
         keyword_Index.Insert({item, offset});
     }
-}
-
-void BookManager::modify_price(double newPrice, int offset) {
-    Book book;
-    books_.read(book, offset);
-    book.Price = newPrice;
-    books_.update(book, offset);
 }

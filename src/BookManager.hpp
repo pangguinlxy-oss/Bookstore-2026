@@ -55,7 +55,7 @@ public:
     void printBooks(const std::vector<int>&);
     void printAll();
     //购买指定数量的指定图书，以浮点数输出购买图书所需的总金额
-    double buyBook(const std::string&,int);
+    double buyBook(int,int);
     void importBook(int offset,int quantity);
     int addBook(const std::string&);
     //根据文件偏移量返回相应信息
@@ -68,5 +68,7 @@ public:
     void modify_bookname(const std::string&,const std::string&,int);
     void modify_author(const std::string&,const std::string&,int);
     void modify_keyword(const std::string&,const std::string&,int);
-    void modify_price(double,int);
+    //读取和修改图书信息的对外接口
+    void readBook(Book& target,int offset);
+    void updateBook(Book& target,int offset);
 };

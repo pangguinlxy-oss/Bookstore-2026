@@ -97,30 +97,6 @@ int BookManager::addBook(const std::string &isbn) {
     return offset;
 }
 
-const std::string BookManager::getISBN(int offset) {
-    Book target;
-    books_.read(target, offset);
-    return target.ISBN;
-}
-
-const std::string BookManager::getBookName(int offset) {
-    Book target;
-    books_.read(target, offset);
-    return target.BookName;
-}
-
-const std::string BookManager::getAuthor(int offset) {
-    Book target;
-    books_.read(target, offset);
-    return target.Author;
-}
-
-const std::string BookManager::getKeyword(int offset) {
-    Book target;
-    books_.read(target, offset);
-    return target.Keyword;
-}
-
 const int BookManager::getQuantity(int offset) {
     Book target;
     books_.read(target, offset);

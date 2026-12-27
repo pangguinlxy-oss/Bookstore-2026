@@ -282,6 +282,7 @@ std::unique_ptr<Statement> Parser::parseShow(std::istringstream& input) {
             return std::make_unique<ShowFinanceStmt> (std::nullopt);
         }
     }
+    return nullptr;
 }
 
 std::unique_ptr<Statement> Parser::parseBuy(std::istringstream& input) {
@@ -419,8 +420,8 @@ std::unique_ptr<Statement> Parser::parseLog(std::istringstream& input) {
 std::unique_ptr<Statement> Parser::parseReport(std::istringstream& input) {
     std::string target;
     if(!(input >> target)) throw OperationResult::ParseError;
-    if(target == "finance") parseReportFinance(input);
-    else if(target == "employee") parseReportEmployee(input);
+    if(target == "finance") return parseReportFinance(input);
+    else if(target == "employee") return parseReportEmployee(input);
     else throw OperationResult::ParseError;
 }
 

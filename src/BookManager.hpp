@@ -59,10 +59,6 @@ public:
     void importBook(int offset,int quantity);
     int addBook(const std::string&);
     //根据文件偏移量返回相应信息
-    const std::string getISBN(int);
-    const std::string getBookName(int);
-    const std::string getAuthor(int);
-    const std::string getKeyword(int);
     const int getQuantity(int);
     void modify_isbn(const std::string&,const std::string&,int);
     void modify_bookname(const std::string&,const std::string&,int);

@@ -252,10 +252,6 @@ public:
     int addBook(const std::string& isbn);                // 创建只有ISBN 的记录并返回偏移
 
     // 按文件偏移读取字符串字段，按值返回
-    const std::string getISBN(int offset);
-    const std::string getBookName(int offset);
-    const std::string getAuthor(int offset);
-    const std::string getKeyword(int offset);
     const int getQuantity(int offset); // 按记录偏移读取库存数量
 
     // 根据新旧字段值维护相应索引；图书记录通过 updateBook() 写回
@@ -380,6 +376,7 @@ public:
 struct LogInEntry {
     std::string userID; 
     std::optional<int> selected = std::nullopt;  // 所选图书的记录偏移，未选书时为空
+    int privilege;
 };
 
 // 由 BookStore::run() 创建，命令通过其中的引用访问当前登录状态与业务模块。

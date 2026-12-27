@@ -9,6 +9,7 @@
 struct LogInEntry{ 
     std::string userID;
     std::optional<int> selected = std::nullopt;// 选书时为选中书的文件偏移量，未选书时std::nullopt
+    int privilege = 0;
 };
 
 struct ExecutionContext{ 

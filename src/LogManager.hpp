@@ -34,15 +34,25 @@ private:
     MemoryRiver<Log> operations;
     static std::string resultToString(OperationResult res);
     static std::string typeToString(TradeType type);
+    int operations_cnt;
+    int finance_cnt;
 public:
     LogManager():finance_("finance.dat"),operations("operations.dat"){}
+    ~LogManager(){
+        operations.write_info(operations_cnt, 1);
+        finance_.write_info(finance_cnt, 1);
+    }
     void openLogManager(){
         finance_.open();
         operations.open();
+        finance_.get_info(finance_cnt, 1);
+        operations.get_info(operations_cnt, 1);
     }
     void initLogManager(){
         finance_.initialise();
         operations.initialise();
+        operations_cnt = 0;
+        finance_cnt = 0;
     }
     void addLog(const Log&);
     void addFinanceRecord(const FinanceRecord&);

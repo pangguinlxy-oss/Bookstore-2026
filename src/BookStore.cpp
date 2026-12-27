@@ -17,7 +17,7 @@ void BookStore::run(){
         if(!context.loginStack.empty()){
             auto userID = loginStack.back().userID;
             strcpy(log.operator_,userID.c_str());
-            log.privilege = accountManager_.getPrivilege(userID);
+            log.privilege = context.loginStack.back().privilege;
         }
         log.result = OperationResult::ParseError;
         try{

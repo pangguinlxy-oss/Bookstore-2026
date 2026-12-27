@@ -127,9 +127,8 @@ void SuStmt::execute(ExecutionContext& context) {
 
 void LogoutStmt::execute(ExecutionContext& context) {
     if(context.loginStack.empty()) throw OperationResult::ExecutionError;
-    std::string currentUser = context.loginStack.back().userID;
-    if(context.accountManager_.getPrivilege(currentUser) < 1 || 
-    context.loginStack.empty()) throw OperationResult::ExecutionError;
+    int curPrivilege = context.loginStack.back().privilege;
+    if(curPrivilege< 1 || context.loginStack.empty()) throw OperationResult::ExecutionError;
     else context.loginStack.pop_back();
 }
 

@@ -27,21 +27,16 @@ std::string LogManager::typeToString(TradeType type){
 
 void LogManager::addLog(const Log& log){
     operations.write(log);
-    int sum = 0;
-    operations.get_info(sum, 1);
-    operations.write_info(sum + 1,1);
+    operations_cnt++;
 }
 
 void LogManager::addFinanceRecord(const FinanceRecord& record){
     finance_.write(record);
-    int sum = 0;
-    finance_.get_info(sum,1);
-    finance_.write_info(sum + 1,1);
+    finance_cnt++;
 }
 
 void LogManager::printFinanceSum(std::optional<int> count){
-    int total;
-    finance_.get_info(total,1);
+    int total = finance_cnt;
     if(total == 0){
         std::cout << "+ 0.00 - 0.00\n";
         return;
@@ -67,8 +62,7 @@ void LogManager::printFinanceSum(std::optional<int> count){
 
 void LogManager::printAllLog(){
     std::cout << "Operations\n";
-    int total_operations = 0;
-    operations.get_info(total_operations, 1);
+    int total_operations = operations_cnt;
     unsigned long long offset = 0;
     Log log;
     std::cout << std::left << std::setw(32) << "UserID" << std::setw(12) << "Privilege" 
@@ -85,8 +79,7 @@ void LogManager::printAllLog(){
 void LogManager::printAllFinance(){
     std::cout << "Finance\n";
     FinanceRecord record;
-    int total_records = 0;
-    finance_.get_info(total_records, 1);
+    int total_records = finance_cnt;
     unsigned long long offset = 0;
     std::cout << std::left << std::setw(32) << "UserID"  << std::setw(5) << "Type" <<  std::setw(8) << "$" <<'\n';
     for(int i = 0; i < total_records; i++) {
@@ -99,8 +92,7 @@ void LogManager::printAllFinance(){
 
 void LogManager::printAllEmployee(){
     std::cout << "Employee\n";
-    int total_operations = 0;
-    operations.get_info(total_operations, 1);
+    int total_operations = operations_cnt;
     unsigned long long offset = 0;
     Log log;
     std::cout << std::left << std::setw(32) << "UserID"  << std::setw(22) << "Command" 

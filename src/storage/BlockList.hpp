@@ -324,27 +324,35 @@ public:
         while(cursor != -1){
             readHeaderCached(block.header,cursor);
             if(entry <= block.header.max_Entry){//这个块中有index
-                readBlockCached(block,cursor);
-                int entry_pos = lowerBound(block,entry);
+                const Block* target = BlockCache.findData(cursor);
+                if(target == nullptr){
+                    readBlockCached(block,cursor);
+                    target = &block;
+                }
+                int entry_pos = lowerBound(*target,entry);
                 int i;
                 bool hasFound = false;
                 //处理散块
-                for(i = entry_pos; i < block.header.size; i++){
-                    if(std::strcmp(block.data[i].index, index.c_str())) return res;
+                for(i = entry_pos; i < target->header.size; i++){
+                    if(std::strcmp(target->data[i].index, index.c_str())) return res;
                     else {
                         hasFound = true;
-                        res.push_back( block.data[i].value);
+                        res.push_back(target->data[i].value);
                     }
                 }
                 //处理整块
                 int current = block.header.next;
                 while(current != -1){
-                    readBlockCached(block,current);
-                    for(int i = 0; i < block.header.size; i++){
-                        if(std::strcmp(block.data[i].index , index.c_str())) return res;
-                        else res.push_back(block.data[i].value);
+                    const Block* whole = BlockCache.findData(current);
+                    if(whole == nullptr) {
+                        readBlockCached(block,current);
+                        whole = &block;
                     }
-                    current = block.header.next;
+                    for(int i = 0; i < whole->header.size; i++){
+                        if(std::strcmp(whole->data[i].index , index.c_str())) return res;
+                        else res.push_back(whole->data[i].value);
+                    }
+                    current = whole->header.next;
                 }
                 return res;
             }

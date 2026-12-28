@@ -125,10 +125,14 @@ void BookManager::modify_keyword(const std::string &updated,
                                  const std::string &original, int offset) {
     std::vector<std::string> old_keywords = splitKeyword(original);
     std::vector<std::string> new_keywords = splitKeyword(updated);
-    for (auto item : old_keywords) {
-        keyword_Index.Delete({item, offset});
+    for(const auto& old:old_keywords){
+        if(std::find(new_keywords.begin(),new_keywords.end(),old) == new_keywords.end()){
+            keyword_Index.Delete({old,offset});
+        }
     }
-    for (auto item : new_keywords) {
-        keyword_Index.Insert({item, offset});
+    for(const auto& new_word: new_keywords) {
+        if(std::find(old_keywords.begin(),old_keywords.end(),new_word) == old_keywords.end()){
+            keyword_Index.Insert({new_word,offset});
+        }
     }
 }

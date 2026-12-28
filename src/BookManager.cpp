@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
+#include "LogManager.hpp"
 
 std::vector<std::string>
 BookManager::splitKeyword(const std::string &keywords) {
@@ -75,6 +76,7 @@ void BookManager::printAll() {
 double BookManager::buyBook(int offset, int quantity) {
     Book target;
     books_.read(target, offset);
+    if(quantity > target.Quantity) throw OperationResult::ExecutionError;
     target.Quantity -= quantity;
     std::cout << std::fixed << std::setprecision(2) << target.Price * quantity
               << '\n';

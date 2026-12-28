@@ -189,32 +189,35 @@ void ShowStmt::execute(ExecutionContext& context) {
         }
     }
     if(BookName) {
-        if(context.bookManager_.find_bookname(*BookName).empty()) {
+        auto offsets = context.bookManager_.find_bookname(*BookName);
+        if(offsets.empty()) {
             std::cout << '\n';
             return;
         }
         else {
-            context.bookManager_.printBooks(context.bookManager_.find_bookname(*BookName));
+            context.bookManager_.printBooks(offsets);
             return;
         }
     }
     if(Author) {
-        if(context.bookManager_.find_author(*Author).empty()) {
+        auto offsets = context.bookManager_.find_author(*Author);
+        if(offsets.empty()) {
             std::cout << '\n';
             return;
         }
         else {
-            context.bookManager_.printBooks(context.bookManager_.find_author(*Author));
+            context.bookManager_.printBooks(offsets);
             return;
         }
     }
     if(Keyword) {
-        if(context.bookManager_.find_keyword(*Keyword).empty()) {
+        auto offsets = context.bookManager_.find_keyword(*Keyword);
+        if(offsets.empty()) {
             std::cout << '\n';
             return;
         }
         else {
-            context.bookManager_.printBooks(context.bookManager_.find_keyword(*Keyword));
+            context.bookManager_.printBooks(offsets);
             return;
         }
     }
@@ -228,8 +231,6 @@ void BuyStmt::execute(ExecutionContext& context) {
     if(curPrivilege < 1) throw OperationResult::ExecutionError;
     int offset = context.bookManager_.find_isbn(ISBN);
     if(offset == -1) throw OperationResult::ExecutionError;
-    int real_quantity = context.bookManager_.getQuantity(offset);
-    if(real_quantity < Quantity) throw OperationResult::ExecutionError;
     double income = context.bookManager_.buyBook(offset,Quantity);
     FinanceRecord record{TradeType::Income,income};
     std::strcpy(record.operator_,currentUser.c_str());

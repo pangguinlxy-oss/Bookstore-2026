@@ -38,7 +38,7 @@
 
 在写 Bookstore 的时候，你一定会写到很多参数的验证：指令需要验证，帐户信息需要验证，图书信息也需要验证。这个任务提供了一个参数验证方法。例如，如果想验证 `quantity` 在 1 到 10 之间且不是 4，就可以写：
 
-```cpp
+```cpp                     
 expect(quantity).ge(1).And.le(10).And.Not().toBe(4);
 ```
 
@@ -102,7 +102,7 @@ expect(x)
   .And.le(100)
   .but.Not().toBeOneOf(2, 3, 5, 7)
   .Or.toBe(11);
-```
+```                   
 
 ## 并发 *(10 pts)*
 

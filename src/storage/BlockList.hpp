@@ -297,9 +297,14 @@ public:
         while(cursor != -1){
             readHeaderCached(block.header,cursor);
             if(entry <= block.header.max_Entry){//这个块中有index
-                readBlockCached(block,cursor);
-                int entry_pos = lowerBound(block,entry);
-                if(strcmp(block.data[entry_pos].index,index.c_str()) == 0) return block.data[entry_pos].value;
+                const Block* target = BlockCache.findData(cursor);
+                //未命中
+                if(target == nullptr){
+                    readBlockCached(block, cursor);
+                    target = &block;
+                }
+                int entry_pos = lowerBound(*target,entry);
+                if(strcmp(target->data[entry_pos].index,index.c_str()) == 0) return target->data[entry_pos].value;
                 else return -1;
             }
             else cursor = block.header.next;

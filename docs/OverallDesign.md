@@ -322,7 +322,8 @@ template<class T>
 class LRUCache {
 public:
     explicit LRUCache(std::size_t capacity);
-    bool visitData(int offset, T& result); // 命中时返回数据并移到队尾，未命中返回 false
+    const T* findData(int offset);//命中时返回只读指针，未命中返回nullptr
+    bool visitData(int offset,T& result) //命中时返回true并写入result，未命中返回false
     void putData(int offset, const T& value); // 更新或插入数据，移到队尾并处理容量淘汰
     void eraseData(int offset); // 删除指定偏移的缓存项，未找到时不做操作
     void clear(); // 清空缓存链表和查找表，不删除文件数据

@@ -14,6 +14,13 @@ private:
     std::unordered_map<int,Iterator> Index;
 public:
     explicit LRUCache(std::size_t capacity):capacity(capacity){}
+    const T* findData(int offset){
+        auto it = Index.find(offset);
+        if(it == Index.end()) return nullptr;
+        Order.splice(Order.end(),Order,it->second);
+        return &(it->second->second);
+    }
+
     bool visitData(int offset,T& result){
         auto it = Index.find(offset);
         if(it == Index.end()) return false;
@@ -21,6 +28,7 @@ public:
         Order.splice(Order.end(),Order,it->second);
         return true;
     }
+
     void putData(int offset,const T& value){
         auto it = Index.find(offset);
         if(it != Index.end()){

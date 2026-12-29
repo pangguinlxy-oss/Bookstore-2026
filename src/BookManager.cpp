@@ -74,10 +74,10 @@ void BookManager::printAll() {
     }
 }
 
-double BookManager::buyBook(int offset, int quantity) {
+std::optional<double> BookManager::buyBook(int offset, int quantity) {
     Book target;
     books_.read(target, offset);
-    expect(quantity).le(target.Quantity);
+    if (quantity > target.Quantity) return std::nullopt;
     target.Quantity -= quantity;
     std::cout << std::fixed << std::setprecision(2) << target.Price * quantity
               << '\n';

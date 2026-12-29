@@ -23,10 +23,13 @@ void BookStore::run(){
         try{
             auto stmt = parser_.parseLine(line);
             stmt -> fillLog(log);
+            context.commandFailed = false;
             log.result = OperationResult::ExecutionError;
             stmt -> execute(context);
-            log.result = OperationResult::Success;
+            if(!context.commandFailed) log.result = OperationResult::Success;
         }catch(...){
+        }
+        if(log.result != OperationResult::Success){
             std::cout << "Invalid\n";
         }
         logManager_.addLog(log);

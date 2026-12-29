@@ -19,5 +19,6 @@ struct ExecutionContext{
     AccountManager& accountManager_;
     LogManager& logManager_;
     bool exitRequested = false;
+    bool commandFailed = false;
 };
 

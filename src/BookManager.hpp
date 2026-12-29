@@ -1,5 +1,6 @@
 #pragma once
 #include "storage/BlockList.hpp"
+#include <optional>
 
 struct Book{
     char ISBN[21];
@@ -55,7 +56,7 @@ public:
     void printBooks(const std::vector<int>&);
     void printAll();
     //购买指定数量的指定图书，以浮点数输出购买图书所需的总金额
-    double buyBook(int,int);
+    std::optional<double> buyBook(int,int);
     void importBook(int offset,int quantity);
     int addBook(const std::string&);
     //根据文件偏移量返回相应信息

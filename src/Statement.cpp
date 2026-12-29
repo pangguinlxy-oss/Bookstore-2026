@@ -230,9 +230,16 @@ void BuyStmt::execute(ExecutionContext& context) {
     std::string currentUser = context.loginStack.back().userID;
     expect( context.loginStack.back().privilege).ge(1);
     int offset = context.bookManager_.find_isbn(ISBN);
-    expect(offset).Not().toBe(-1);
-    double income = context.bookManager_.buyBook(offset,Quantity);
-    FinanceRecord record{TradeType::Income,income};
+    if(offset == -1){
+        context.commandFailed = true;
+        return;
+    }
+    auto income = context.bookManager_.buyBook(offset,Quantity);
+    if(income == std::nullopt) {
+        context.commandFailed = true;
+        return;
+    }
+    FinanceRecord record{TradeType::Income,*income};
     std::strcpy(record.operator_,currentUser.c_str());
     context.logManager_.addFinanceRecord(record);
 }

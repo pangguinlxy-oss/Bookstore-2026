@@ -66,13 +66,13 @@ void LogManager::printAllLog(){
     int total_operations = operations_cnt;
     unsigned long long offset = 0;
     Log log;
-    std::cout << std::left << std::setw(32) << "UserID" << std::setw(12) << "Privilege" 
-        << std::setw(22) << "Command" << std::setw(62) << "Target" << std::setw(22) << "OperationResult" <<'\n';
+    std::cout << std::left << std::setw(20) << "UserID" << std::setw(12) << "Privilege" 
+        << std::setw(22) << "Command" << std::setw(40) << "Target" << std::setw(22) << "OperationResult" <<'\n';
     for(int i = 0; i < total_operations; i++){
         offset = sizeof(int) + i * sizeof(Log);
         operations.read(log,offset);
-        std::cout << std::left << std::setw(32) << log.operator_ << std::setw(12) << log.privilege 
-            << std::setw(22) << log.command << std::setw(62) << log.target 
+        std::cout << std::left << std::setw(20) << log.operator_ << std::setw(12) << log.privilege 
+            << std::setw(22) << log.command << std::setw(40) << log.target 
             << std::setw(22) << resultToString(log.result) << '\n';
     }
 }
@@ -82,11 +82,11 @@ void LogManager::printAllFinance(){
     FinanceRecord record;
     int total_records = finance_cnt;
     unsigned long long offset = 0;
-    std::cout << std::left << std::setw(32) << "UserID"  << std::setw(5) << "Type" <<  std::setw(8) << "$" <<'\n';
+    std::cout << std::left << std::setw(20) << "UserID"  << std::setw(5) << "Type" <<  std::setw(8) << "$" <<'\n';
     for(int i = 0; i < total_records; i++) {
         offset = sizeof(int) + i * sizeof(FinanceRecord);
         finance_.read(record,offset);
-        std::cout << std::left << std::setw(32) << record.operator_ << std::setw(5) << typeToString(record.type) 
+        std::cout << std::left << std::setw(20) << record.operator_ << std::setw(5) << typeToString(record.type) 
         << std::setw(8) << record.amount << '\n';
     }
 }
@@ -96,14 +96,14 @@ void LogManager::printAllEmployee(){
     int total_operations = operations_cnt;
     unsigned long long offset = 0;
     Log log;
-    std::cout << std::left << std::setw(32) << "UserID"  << std::setw(22) << "Command" 
-        << std::setw(62) << "Target" << std::setw(22) << "OperationResult" <<'\n';
+    std::cout << std::left << std::setw(20) << "UserID"  << std::setw(22) << "Command" 
+        << std::setw(40) << "Target" << std::setw(22) << "OperationResult" <<'\n';
     for(int i = 0; i < total_operations; i++){
         offset = sizeof(int) + i * sizeof(Log);
         operations.read(log,offset);
         if(log.privilege == 3) {
-            std::cout << std::left << std::setw(32) << log.operator_  << std::setw(22) << log.command 
-            << std::setw(62) << log.target  << std::setw(22) << resultToString(log.result) << '\n';
+            std::cout << std::left << std::setw(20) << log.operator_  << std::setw(22) << log.command 
+            << std::setw(40) << log.target  << std::setw(22) << resultToString(log.result) << '\n';
         }
     }
 }

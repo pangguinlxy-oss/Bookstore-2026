@@ -41,7 +41,7 @@ src/
     └── BlockList.hpp                 基于 MemoryRiver 的块状链表模板
 ```
 
-`main()` 创建 `BookStore` 并调用 `run()`。`BookStore` 持有登录栈、`Parser` 和三个 `Manager`。每读入一条命令，`run()` 调用 `Parser` 构造对应的 `Statement` 派生类对象，再通过基类接口调用 `execute()`。`execute()` 通过 `ExecutionContext` 获取登录栈和 `Manager` 的引用，执行相关操作。各 `Manager` 管理自己的文件读写，按键查找使用 `BlockList`，财务记录和系统日志通过 `MemoryRiver` 顺序追加。
+`main()` 创建 `BookStore` 并调用 `run()`。`BookStore` 持有登录栈、`Parser` 和三个 `Manager`。每读入一条命令，`run()` 调用 `Parser` 构造对应的 `Statement` 派生类对象，再通过基类接口调用 `execute()`。`execute()` 通过 `ExecutionContext` 获取登录栈和 `Manager` 的引用，执行相关操作。各 `Manager` 管理自己的文件读写，财务记录和系统日志通过 `MemoryRiver` 顺序追加。
 
 ## 4.功能设计
 
@@ -51,7 +51,7 @@ src/
 |---|---|---|
 | 账户管理 | `su`、`logout`、`register`、`passwd`、`useradd`、`delete` | 登录和登出更新登录栈，账户维护更新账户文件。 |
 | 图书查询 | `show` | 支持全量查询及按 ISBN、书名、作者或单个关键词查询。结果按 ISBN 字典升序输出，没有匹配项时输出一个空行。 |
-| 图书维护 | `select`、`modify` | `select` 按 ISBN 选书，查无此书时创建记录，并将偏移存入当前登录层。`modify` 在原位置更新指定字段，并维护对应索引。 |
+| 图书维护 | `select`、`modify` | `select` 按 ISBN 选书，查无此书时创建记录。`modify` 在原位置更新指定字段，并维护对应索引。 |
 | 销售与进货 | `buy`、`import` | `buy` 按给定 ISBN 和数量扣减库存、记录收入，`import` 为当前选中的图书增加库存并记录支出。 |
 | 财务与日志 | `show finance`、`report finance`、`report employee`、`log` | 汇总指定笔数的交易，生成财务报表和员工工作报告，展示系统操作日志 |
 | 程序控制 | `quit`、`exit` | 结束命令循环并退出程序。 |
@@ -105,7 +105,7 @@ src/
 
 ### 3.运行时内存数据
 
-登录栈使用 vector 保存，每个元素记录一次登录的账号 ID 和选书状态。程序启动时登录栈为空，退出时清空。
+登录栈使用 vector 保存，每个元素记录账号ID、选书状态和用户权限。程序启动时登录栈为空，退出时清空。
 
 ## 6.类与结构体设计
 
@@ -161,7 +161,7 @@ private:
     static void check_userName(const std::string&);
     static void check_isbn(const std::string&);
     static void check_bookName(const std::string&);
-    // 单个关键词查询和多关键词修改的校验。
+    // 单个关键词和多关键词的校验。
     static bool check_keyWord(const std::string&);
     static bool check_keyWords(const std::string&);
     // 校验并转换数值参数，转换失败时抛出解析异常。
@@ -172,10 +172,38 @@ private:
     static double parse_totalCost(const std::string&);
 
 public:
-    // 解析一行命令，按命令名分发并返回智能指针，失败时抛出 ParseError。
+    // 解析一行命令，按命令名分发并返回智能指针，失败时抛出异常
     std::unique_ptr<Statement> parseLine(const std::string& line);
 };
 ```
+```cpp
+// 链式校验同一个值，任一检查失败时抛出异常。
+template<class T>
+class Validator {
+public:
+    explicit Validator(const T& value); 
+    Validator& And; // 链式连接词，引用当前校验器
+    Validator& Or;  // 链式连接词，引用当前校验器
+    Validator& but; // 链式连接词，引用当前校验器
+    Validator& Not(); // 对后续检查取反
+    Validator& toBe(const T& other); // 检查值是否相等
+
+    template<class U>
+    Validator& toBe(); // 检查多态对象是否可向下转换为指定派生类型
+
+    template<class First, class... Rest>
+    Validator& toBeOneOf(const First& first, const Rest&... rest); // 检查是否等于至少一个候选值
+
+    Validator& le(const T& other); // 检查是否小于等于给定值
+    Validator& ge(const T& other); // 检查是否大于等于给定值
+    Validator& toBeConsistedOf(const T& allowed); // 检查字符串的每个字符是否都在允许集合中
+    Validator& toMatch(const T& pattern); // 检查整个字符串是否匹配正则表达式
+};
+
+template<class T>
+Validator<T> expect(const T& value); 
+```
+
 #### 语句执行
 
 `run()` 在解析成功后调用 `fillLog()`，由各派生类将命令名及操作摘要写入 `Log`，随后执行命令。各类保存的参数见下方派生类表格。
@@ -243,15 +271,15 @@ public:
     std::vector<int> find_keyword(const std::string& keyword);
     std::vector<int> find_author(const std::string& author);
 
-    void printBook(int offset);  // 按偏移读取并输出一本书，价格保留两位小数
+    void printBook(int offset);  // 按偏移读取并输出一本书
     void printBooks(const std::vector<int>& offsets); // 按 ISBN 字典升序输出给定记录
     void printAll();            // 输出全部记录
 
-    double buyBook(int offset, int quantity); // 按记录偏移扣减库存、输出并返回成交金额
-    void importBook(int offset, int quantity);              // 原地增加库存，交易支出由调用方记录
+    // 库存不足时返回 std::nullopt
+    std::optional<double> buyBook(int offset, int quantity); // 扣减库存、输出并返回成交金额
+    void importBook(int offset, int quantity);              // 增加库存
     int addBook(const std::string& isbn);                // 创建只有ISBN 的记录并返回偏移
 
-    // 按文件偏移读取字符串字段，按值返回
     const int getQuantity(int offset); // 按记录偏移读取库存数量
 
     // 根据新旧字段值维护相应索引；图书记录通过 updateBook() 写回
@@ -273,9 +301,12 @@ private:
     MemoryRiver<Log> operations;        // 文件头记录操作日志总条数
     static std::string resultToString(OperationResult res); // 将操作结果转换为文本
     static std::string typeToString(TradeType type);        // 将交易类型转换为收支符号
+    int operations_cnt; // 当前操作日志总条数
+    int finance_cnt; // 当前财务交易总笔数
 
 public:
     LogManager();        
+    ~LogManager(); // 析构时将两份内存计数分别写回对应文件头
     void openLogManager(); // 打开已有财务记录和操作日志
     void initLogManager(); // 初始化两个文件
     void addLog(const Log& log); // 追加操作日志并更新总条数
@@ -283,7 +314,7 @@ public:
     void printFinanceSum(std::optional<int> count); // 计算并输出给定笔数的收支
     void printAllLog();      // 输出系统操作日志
     void printAllFinance();  // 输出逐笔财务记录
-    void printAllEmployee(); // 筛选权限为 3 的操作记录并输出员工报告
+    void printAllEmployee(); // 输出员工报告
 };
 ```
 
@@ -297,6 +328,8 @@ private:
     std::fstream file;
     std::string file_name;
     int sizeofT = sizeof(T);
+    bool writeAtEnd; // 文件流是否处于可连续追加的状态
+    std::streamoff nextWriteOffset = 0; // 连续追加时下一条记录的起始偏移
 
 public:
     MemoryRiver() = default;                      
@@ -323,7 +356,7 @@ class LRUCache {
 public:
     explicit LRUCache(std::size_t capacity);
     const T* findData(int offset);//命中时返回只读指针，未命中返回nullptr
-    bool visitData(int offset,T& result) //命中时返回true并写入result，未命中返回false
+    bool visitData(int offset,T& result); //命中时返回true并写入result，未命中返回false
     void putData(int offset, const T& value); // 更新或插入数据，移到队尾并处理容量淘汰
     void eraseData(int offset); // 删除指定偏移的缓存项，未找到时不做操作
     void clear(); // 清空缓存链表和查找表，不删除文件数据
@@ -335,15 +368,16 @@ template<long long keyCapacity>
 class BlockList {
 private:
     MemoryRiver<Block> storage;
+    LRUCache<BlockHeader> HeaderCache{1024}; // 按文件偏移缓存块头
+    LRUCache<Block> BlockCache{8}; // 按文件偏移缓存完整块
     int head = -1;  // 首块的文件偏移，-1 表示空链表
 
 public:
     explicit BlockList(const std::string& filename);
-    void openFile(); // 清空块头和完整块缓存，打开文件并读取首块偏移
-    void closeFile(); // 清空块头和完整块缓存并关闭文件
-    void initialise(); // 清空两份缓存，创建索引文件并将首块偏移初始化为 -1
+    void openFile(); // 清空缓存，打开文件并读取首块偏移
+    void closeFile(); // 清空缓存并关闭文件
+    void initialise(); // 清空缓存，创建索引文件并将首块偏移初始化为 -1
 
-    // 缓存读写接口：文件偏移为键，修改及追加时同步维护两份缓存
     void readHeaderCached(BlockHeader& result, int index); // 优先从缓存读取块头
     void readBlockCached(Block& result, int index); // 优先从缓存读取完整块，并更新块头缓存
     void updateBlockCached(Block& result, int index); // 写回文件并更新完整块和块头缓存
@@ -377,7 +411,7 @@ public:
 struct LogInEntry {
     std::string userID; 
     std::optional<int> selected = std::nullopt;  // 所选图书的记录偏移，未选书时为空
-    int privilege;
+    int privilege = 0;
 };
 
 // 由 BookStore::run() 创建，命令通过其中的引用访问当前登录状态与业务模块。
@@ -389,6 +423,7 @@ struct ExecutionContext {
     LogManager& logManager_;             // 财务和操作日志模块
     //quit 和 exit 使用 exitRequested 向主循环提出退出请求。
     bool exitRequested = false;
+    bool commandFailed = false; // 由命令标记执行失败，主循环在下一条命令执行前重置
 };
 ```
 
@@ -458,7 +493,7 @@ struct Log {
 constexpr int CAPACITY = 1200;
 
 struct Entry {
-    char index[keyCapacity]; // 索引键，容量包含末尾空字符
+    char index[keyCapacity]; // 索引键
     int value;               // 业务记录文件中的偏移
 
     Entry() = default;
@@ -482,27 +517,4 @@ struct Block {
     Entry data[CAPACITY + 1]; 
 };
 ```
-
-### Statement派生类设计
-
-| 派生类名 | 数据成员 |
-|---|---|
-| `QuitStmt` | 无 |
-| `ExitStmt` | 无 |
-| `SuStmt` | `std::string UserID`、`std::optional<std::string> Password` |
-| `LogoutStmt` | 无 |
-| `RegisterStmt` | `std::string UserID`、`std::string Password`、`std::string Username` |
-| `PasswdStmt` | `std::string UserID`、`std::optional<std::string> CurrentPassword`、`std::string NewPassword` |
-| `UseraddStmt` | `std::string UserID`、`std::string Password`、`int Privilege`、`std::string Username` |
-| `DeleteStmt` | `std::string UserID` |
-| `ShowStmt` | `std::optional<std::string> ISBN`、`std::optional<std::string> BookName`、`std::optional<std::string> Author`、`std::optional<std::string> Keyword` |
-| `BuyStmt` | `std::string ISBN`、`int Quantity` |
-| `SelectStmt` | `std::string ISBN` |
-| `ModifyStmt` | `std::optional<std::string> ISBN`、`std::optional<std::string> BookName`、`std::optional<std::string> Author`、`std::optional<std::string> Keyword`、`std::optional<double> Price` |
-| `ImportStmt` | `int Quantity`、`double TotalCost` |
-| `ShowFinanceStmt` | `std::optional<int> Count` |
-| `LogStmt` | 无 |
-| `ReportFinanceStmt` | 无 |
-| `ReportEmployeeStmt` | 无 |
-
 

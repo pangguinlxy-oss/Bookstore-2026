@@ -32,10 +32,12 @@ src/
 ├── BookStore.hpp / BookStore.cpp     管理登录栈，负责初始化、命令循环和日志记录
 ├── ExecutionContext.hpp              封装登录栈和各个模块
 ├── Parser.hpp / Parser.cpp           检查命令文法和参数格式，构造 Statement 对象
-├── Statement.hpp / Statement.cpp     检查命令是否可执行，实现各派生类的 execute() 和 fillLog()
+├── Validator.hpp                     提供 expect() 链式参数校验
+├── Statement.hpp / Statement.cpp     检查并执行合法命令
 ├── AccountManager.hpp / .cpp         账户查询、身份验证、账户管理
 ├── BookManager.hpp / .cpp            图书查询、信息修改、库存管理
 ├── LogManager.hpp / .cpp             系统日志、财务记录和工作报表
+├── LRUCache.hpp                      按文件偏移缓存块头和完整块，按 LRU 淘汰
 └── storage/                          文件读写与索引
     ├── MemoryRiver.hpp               按文件偏移读写记录的模板类
     └── BlockList.hpp                 基于 MemoryRiver 的块状链表模板

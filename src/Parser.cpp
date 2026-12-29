@@ -8,50 +8,39 @@
 #include <system_error>
 #include <iomanip>
 #include <set>
+#include "Validator.hpp"
 
 void Parser::check_userID(const std::string& str){
-    if(!str.empty() && str.size() <= 30) {
-        for(char ch:str){
-            if(!std::isalnum(ch) && ch != '_') throw OperationResult::ParseError;
-        }
-        return;
-    }
-    throw OperationResult::ParseError;
+    expect(str.size()).ge(1).And.le(30);
+    expect(str).toBeConsistedOf( "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_");
 }
 
-void Parser::check_userName(const std::string& username){
-    if(!username.empty() && username.size() <= 30) {
-        for(unsigned char ch:username){
-            if(ch < 0x21 || ch > 0x7E) throw OperationResult::ParseError;
-        }
-        return;
+void Parser::check_userName(const std::string& username) {
+    expect(username.size()).ge(1).And.le(30);
+    for (unsigned char ch : username) {
+        expect(ch).ge(0x21).And.le(0x7E);
     }
-    throw OperationResult::ParseError;
 }
 
 int Parser::parse_privilege(const std::string& privilege){
-    if(privilege == "0" || privilege == "1" || privilege == "3" || privilege == "7") return stoi(privilege);
-    throw OperationResult::ParseError;
+    expect(privilege).toBeOneOf("0", "1", "3", "7");
+    return stoi(privilege);
 }
 
 void Parser::check_isbn(const std::string& isbn) {
-    if(!isbn.empty() && isbn.size() <= 20){
-        for(unsigned char ch:isbn){
-            if(ch < 0x21 || ch > 0x7E) throw OperationResult::ParseError;
-        }
-        return;
+    expect(isbn.size()).ge(1).And.le(20);
+    for (unsigned char ch : isbn) {
+        expect(ch).ge(0x21).And.le(0x7E);
     }
-    throw OperationResult::ParseError;
 }
 
-void Parser::check_bookName(const std::string& str){
-    if(str.empty() || str.size() > 60) throw OperationResult::ParseError;
-    for(unsigned char ch:str){
-        if(ch < 0x21 || ch > 0x7E || ch == '"') throw OperationResult::ParseError;
-    }
-    return;
-}
 
+void Parser::check_bookName(const std::string& name) {
+    expect(name.size()).ge(1).And.le(60);
+    for (unsigned char ch : name) {
+        expect(ch).ge(0x21).And.le(0x7E).And.Not().toBe('"');
+    }
+}
 
 int Parser::parse_quantity(const std::string& x){
     if(x.empty() || x.size() > 10 || x.find_first_not_of("0123456789") != std::string::npos){

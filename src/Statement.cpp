@@ -1,6 +1,7 @@
 #include "Statement.hpp"
 #include "ExecutionContext.hpp"
 #include "LogManager.hpp"
+#include "Validator.hpp"
 #include <string>
 #include <utility>
 #include <algorithm>
@@ -128,8 +129,8 @@ void SuStmt::execute(ExecutionContext& context) {
 void LogoutStmt::execute(ExecutionContext& context) {
     if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     int curPrivilege = context.loginStack.back().privilege;
-    if(curPrivilege< 1 || context.loginStack.empty()) throw OperationResult::ExecutionError;
-    else context.loginStack.pop_back();
+    expect(curPrivilege).ge(1);
+    context.loginStack.pop_back();
 }
 
 void RegisterStmt::execute(ExecutionContext& context) {
@@ -165,7 +166,7 @@ void UseraddStmt::execute(ExecutionContext& context) {
 void DeleteStmt::execute(ExecutionContext& context) {
     if (context.loginStack.empty())  throw OperationResult::ExecutionError;
     int curPrivilege = context.loginStack.back().privilege;
-    if(curPrivilege != 7) throw OperationResult::ExecutionError;
+    expect(curPrivilege).toBe(7);
     if(context.accountManager_.findAccount(UserID) == -1) throw OperationResult::ExecutionError;
     bool isLoggedIn = std::any_of(context.loginStack.begin(),context.loginStack.end(),
     [this](const LogInEntry& entry){  return entry.userID == UserID; });
@@ -176,7 +177,7 @@ void DeleteStmt::execute(ExecutionContext& context) {
 void ShowStmt::execute(ExecutionContext& context) {
     if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     int curPrivilege = context.loginStack.back().privilege;
-    if(curPrivilege < 1) throw OperationResult::ExecutionError;
+    expect(curPrivilege).ge(1);
     if(ISBN){
         int offset = context.bookManager_.find_isbn(*ISBN);
         if(offset == -1) {
@@ -227,10 +228,9 @@ void ShowStmt::execute(ExecutionContext& context) {
 void BuyStmt::execute(ExecutionContext& context) {
     if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::string currentUser = context.loginStack.back().userID;
-    int curPrivilege = context.loginStack.back().privilege;
-    if(curPrivilege < 1) throw OperationResult::ExecutionError;
+    expect( context.loginStack.back().privilege).ge(1);
     int offset = context.bookManager_.find_isbn(ISBN);
-    if(offset == -1) throw OperationResult::ExecutionError;
+    expect(offset).Not().toBe(-1);
     double income = context.bookManager_.buyBook(offset,Quantity);
     FinanceRecord record{TradeType::Income,income};
     std::strcpy(record.operator_,currentUser.c_str());
@@ -240,7 +240,7 @@ void BuyStmt::execute(ExecutionContext& context) {
 void SelectStmt::execute(ExecutionContext& context) {
     if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     int curPrivilege = context.loginStack.back().privilege;
-    if(curPrivilege < 3 || context.loginStack.empty()) throw OperationResult::ExecutionError;
+    expect(curPrivilege).ge(3);
     int offset = context.bookManager_.find_isbn(ISBN);
     if(offset == -1) offset = context.bookManager_.addBook(ISBN);
     context.loginStack.back().selected = offset;
@@ -249,7 +249,7 @@ void SelectStmt::execute(ExecutionContext& context) {
 void ModifyStmt::execute(ExecutionContext& context) {
     if(context.loginStack.empty()) throw OperationResult::ExecutionError;
     std::optional<int> selected = context.loginStack.back().selected;
-    if(selected == std::nullopt) throw OperationResult::ExecutionError;
+    expect(selected).Not().toBe(std::nullopt);
     Book target;
     context.bookManager_.readBook(target,*selected);
     if(ISBN) {
@@ -284,7 +284,8 @@ void ImportStmt::execute(ExecutionContext& context) {
     std::string currentUser = context.loginStack.back().userID;
     int curPrivilege = context.loginStack.back().privilege;
     std::optional<int> target = context.loginStack.back().selected;
-    if(curPrivilege < 3 || target == std::nullopt) throw OperationResult::ExecutionError;
+    expect(curPrivilege).ge(3);
+    expect(target).Not().toBe(std::nullopt);
     context.bookManager_.importBook(*target, Quantity);
     FinanceRecord record{TradeType::Expense,TotalCost};
     std::strcpy(record.operator_,currentUser.c_str());

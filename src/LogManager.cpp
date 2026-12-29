@@ -1,4 +1,5 @@
 #include "LogManager.hpp"
+#include "Validator.hpp"
 #include <iostream>
 #include <iomanip>
 std::string LogManager::resultToString(OperationResult res){
@@ -46,7 +47,7 @@ void LogManager::printFinanceSum(std::optional<int> count){
         std::cout << '\n';
         return;
     }
-    if(cnt > total) throw OperationResult::ExecutionError;
+    expect(cnt).le(total);
     double income = 0.00;
     double expense = 0.00;
     unsigned long long offset = 0;

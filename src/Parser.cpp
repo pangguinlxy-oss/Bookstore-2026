@@ -153,7 +153,6 @@ std::unique_ptr<Statement> Parser::parseExit(std::istringstream& input) {
 }
 
 std::unique_ptr<Statement> Parser::parseSu(std::istringstream& input) {
-    //throw OperationResult::ParseError;
     std::string userID;
     if(!(input >> userID)) throw OperationResult::ParseError;
     check_userID(userID);

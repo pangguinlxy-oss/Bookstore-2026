@@ -16,17 +16,16 @@ void AccountManager::addAccount(const Account& target){
     accountIndex.Insert(target.UserID,accounts_.write(target));
 }
 
-void AccountManager::modifyPassword(const std::string& userID,const std::string& passwd){
-    //确保userID一定存在
-    Account target{};
-    int idx = accountIndex.Find(userID);
-    accounts_.read(target,idx);
-    strcpy(target.Password,passwd.c_str());
-    accounts_.update(target,idx);
-}
-
 void AccountManager::deleteAccount(const string& userID){
     //确保userID一定存在
     int offset = accountIndex.Find(userID);
     accountIndex.Delete({userID,offset});
+}
+
+void AccountManager::readAccount(Account& target,int offset){
+    accounts_.read(target,offset);
+}
+
+void AccountManager::updateAccount(Account& new_object,int offset){
+    accounts_.update(new_object,offset);
 }

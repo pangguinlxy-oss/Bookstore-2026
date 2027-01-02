@@ -140,19 +140,22 @@ void RegisterStmt::execute(ExecutionContext& context) {
 }
 
 void PasswdStmt::execute(ExecutionContext& context) {
-    if(context.accountManager_.findAccount(UserID) == -1) throw OperationResult::ExecutionError;
+    int offset = context.accountManager_.findAccount(UserID);
+    if(offset == -1) throw OperationResult::ExecutionError;
     if(context.loginStack.empty()) throw OperationResult::ExecutionError;
+    Account target{};
+    context.accountManager_.readAccount(target, offset);
     if(CurrentPassword == std::nullopt){
         if(context.loginStack.back().privilege== 7) {
-            context.accountManager_.modifyPassword(UserID, NewPassword);
-            return;
+            std::strcpy(target.Password,NewPassword.c_str());
         }
         else throw OperationResult::ExecutionError;
     }
     else{
-        if(CurrentPassword != context.accountManager_.getPassword(UserID)) throw OperationResult::ExecutionError;
-        context.accountManager_.modifyPassword(UserID, NewPassword); 
+        if(*CurrentPassword != target.Password) throw OperationResult::ExecutionError;
+        std::strcpy(target.Password,NewPassword.c_str());
     }
+    context.accountManager_.updateAccount(target, offset);
 }
 
 void UseraddStmt::execute(ExecutionContext& context) {
@@ -275,7 +278,6 @@ void ModifyStmt::execute(ExecutionContext& context) {
         context.bookManager_.modify_author(*Author,target.Author,*selected);
         std::strcpy(target.Author,(*Author).c_str());
     }
-    //TODO
     if(Keyword) {
         context.bookManager_.modify_keyword(*Keyword,target.Keyword,*selected);
         std::strcpy(target.Keyword,(*Keyword).c_str());
@@ -359,6 +361,9 @@ void DeleteStmt::fillLog(Log& log) const {
 void ShowStmt::fillLog(Log& log) const {
     std::strcpy(log.command,"show");
     if(ISBN) std::strcpy(log.target,(*ISBN).c_str());
+    else if (BookName)  std::strcpy(log.target, BookName->c_str());
+    else if (Author)  std::strcpy(log.target, Author->c_str());
+    else if (Keyword) std::strcpy(log.target, Keyword->c_str());
     else std::strcpy(log.target,"all");
 }
 
@@ -367,6 +372,7 @@ void BuyStmt::fillLog(Log& log) const {
     std::string info = ISBN;
     info += " ";
     info += std::to_string(Quantity);
+    std::strcpy(log.target,info.c_str());
 }
 
 void SelectStmt::fillLog(Log& log) const {

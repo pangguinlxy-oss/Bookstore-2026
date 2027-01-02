@@ -208,7 +208,7 @@ Validator<T> expect(const T& value);
 
 #### 语句执行
 
-`run()` 在解析成功后调用 `fillLog()`，由各派生类将命令名及操作摘要写入 `Log`，随后执行命令。各类保存的参数见下方派生类表格。
+`run()` 在解析成功后调用 `fillLog()`，由各派生类将命令名及操作摘要写入 `Log`，随后执行命令。`ShowStmt::fillLog()` 将 ISBN、书名、作者或关键词的筛选值写入 `log.target`，无筛选条件时填 `all`。`BuyStmt::fillLog()` 将 ISBN 和购买数量以空格连接后写入 `log.target`。
 
 ```cpp
 class Statement {
@@ -244,10 +244,13 @@ public:
     std::string getPassword(const std::string& userID);  // 读取已存在账户的密码
     int findAccount(const std::string& userID);          // 返回记录偏移，找不到时返回 -1
     void addAccount(const Account& target);              // 追加账户记录并建立索引
-    void modifyPassword(const std::string& userID, const std::string& passwd); // 写回新密码
     void deleteAccount(const std::string& userID);       // 删除账户对应的索引项
+    void readAccount(Account& target, int offset);      // 按文件偏移读取账户记录
+    void updateAccount(Account& new_object, int offset); // 在原文件偏移处写回账户记录
 };
 ```
+
+`PasswdStmt::execute()` 通过 `findAccount()` 取得账户记录的文件偏移，再用 `readAccount()` 读取记录。提供旧密码时，用已读取的记录验证密码。省略旧密码时，要求当前会话的权限为 7。校验通过后修改同一份记录，再用 `updateAccount()` 写回原偏移。
 
 ```cpp
 //持有图书记录文件及 ISBN、书名、关键词和作者索引

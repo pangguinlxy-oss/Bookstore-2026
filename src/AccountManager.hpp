@@ -42,5 +42,6 @@ public:
     std::string getPassword(const string& userID);
     void addAccount(const Account&);
     void deleteAccount(const string&);
-    void modifyPassword(const string&,const string&);
+    void readAccount(Account&,int);
+    void updateAccount(Account&,int);
 };

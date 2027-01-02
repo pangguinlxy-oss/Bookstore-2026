@@ -170,11 +170,12 @@ void DeleteStmt::execute(ExecutionContext& context) {
     if (context.loginStack.empty())  throw OperationResult::ExecutionError;
     int curPrivilege = context.loginStack.back().privilege;
     expect(curPrivilege).toBe(7);
-    if(context.accountManager_.findAccount(UserID) == -1) throw OperationResult::ExecutionError;
+    int offset = context.accountManager_.findAccount(UserID);
+    if(offset == -1) throw OperationResult::ExecutionError;
     bool isLoggedIn = std::any_of(context.loginStack.begin(),context.loginStack.end(),
     [this](const LogInEntry& entry){  return entry.userID == UserID; });
     if(isLoggedIn) throw OperationResult::ExecutionError;
-    context.accountManager_.deleteAccount(UserID);
+    context.accountManager_.deleteAccount(offset,UserID);
 }
 
 void ShowStmt::execute(ExecutionContext& context) {

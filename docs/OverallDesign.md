@@ -244,13 +244,15 @@ public:
     std::string getPassword(const std::string& userID);  // 读取已存在账户的密码
     int findAccount(const std::string& userID);          // 返回记录偏移，找不到时返回 -1
     void addAccount(const Account& target);              // 追加账户记录并建立索引
-    void deleteAccount(const std::string& userID);       // 删除账户对应的索引项
+    void deleteAccount(int offset, const std::string& userID); // 按用户 ID 和记录偏移删除账户索引项
     void readAccount(Account& target, int offset);      // 按文件偏移读取账户记录
     void updateAccount(Account& new_object, int offset); // 在原文件偏移处写回账户记录
 };
 ```
 
 `PasswdStmt::execute()` 通过 `findAccount()` 取得账户记录的文件偏移，再用 `readAccount()` 读取记录。提供旧密码时，用已读取的记录验证密码。省略旧密码时，要求当前会话的权限为 7。校验通过后修改同一份记录，再用 `updateAccount()` 写回原偏移。
+
+`DeleteStmt::execute()` 通过 `findAccount()` 取得目标账户的文件偏移，确认目标账户未出现在登录栈中后，将偏移和用户 ID 一起传给 `deleteAccount()`。该接口从 `account_index.dat` 删除对应索引项，原记录仍保留在 `accounts.dat` 中。同一用户 ID 再次注册时会追加新记录，并建立指向新偏移的索引。
 
 ```cpp
 //持有图书记录文件及 ISBN、书名、关键词和作者索引
@@ -284,8 +286,6 @@ public:
     std::optional<double> buyBook(int offset, int quantity); // 扣减库存、输出并返回成交金额
     void importBook(int offset, int quantity);              // 增加库存
     int addBook(const std::string& isbn);                // 创建只有ISBN 的记录并返回偏移
-
-    const int getQuantity(int offset); // 按记录偏移读取库存数量
 
     // 根据新旧字段值维护相应索引；图书记录通过 updateBook() 写回
     void modify_isbn(const std::string& updated, const std::string& original, int offset);
@@ -494,8 +494,10 @@ struct Log {
 
 #### 索引项与文件块
 
+每块最多保存 512 条有效索引项。块内数组多预留一个位置，用于插入后判断是否分块。容量决定索引块在文件中的二进制布局，由不同容量的程序生成的索引文件需要重建后才能使用。
+
 ```cpp
-constexpr int CAPACITY = 1200;
+constexpr int CAPACITY = 512;
 
 struct Entry {
     char index[keyCapacity]; // 索引键

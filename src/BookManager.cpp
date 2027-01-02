@@ -3,10 +3,9 @@
 #include <iomanip>
 #include <sstream>
 #include "Validator.hpp"
+#include <iostream>
 
-
-std::vector<std::string>
-BookManager::splitKeyword(const std::string &keywords) {
+std::vector<std::string> BookManager::splitKeyword(const std::string &keywords) {
     std::vector<std::string> res;
     std::istringstream iss(keywords);
     std::string word;
@@ -100,11 +99,6 @@ int BookManager::addBook(const std::string &isbn) {
     return offset;
 }
 
-const int BookManager::getQuantity(int offset) {
-    Book target;
-    books_.read(target, offset);
-    return target.Quantity;
-}
 void BookManager::modify_isbn(const std::string &updated,
                               const std::string &original, int offset) {
     isbn_Index.Delete({original, offset});

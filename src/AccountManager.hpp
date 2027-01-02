@@ -41,7 +41,7 @@ public:
     int findAccount(const string& userID) { return accountIndex.Find(userID);}
     std::string getPassword(const string& userID);
     void addAccount(const Account&);
-    void deleteAccount(const string&);
+    void deleteAccount(int,const string&);
     void readAccount(Account&,int);
     void updateAccount(Account&,int);
 };

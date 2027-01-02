@@ -16,9 +16,8 @@ void AccountManager::addAccount(const Account& target){
     accountIndex.Insert(target.UserID,accounts_.write(target));
 }
 
-void AccountManager::deleteAccount(const string& userID){
+void AccountManager::deleteAccount(int offset,const string& userID){
     //确保userID一定存在
-    int offset = accountIndex.Find(userID);
     accountIndex.Delete({userID,offset});
 }
 

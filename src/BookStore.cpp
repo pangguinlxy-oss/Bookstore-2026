@@ -1,6 +1,8 @@
 #include "BookStore.hpp"
 #include "ExecutionContext.hpp"
 #include "LogManager.hpp"
+#include <iostream>
+
 void BookStore::run(){
     //检查文件存在状态(只检查一个文件，正常情况下六个文件同时存在或者同时不存在)
     if(bookManager_.fileExist()) openAll();

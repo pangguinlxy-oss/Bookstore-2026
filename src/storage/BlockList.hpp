@@ -1,11 +1,10 @@
 #pragma once
 #include <cstring>
-#include <iostream>
 #include <vector>
 #include "MemoryRiver.hpp"
 #include "../LRUCache.hpp"
 
-constexpr int CAPACITY = 1200;
+constexpr int CAPACITY = 512;
 
 template <long long keyCapacity>
 class BlockList{
@@ -159,11 +158,11 @@ public:
     }
     //负责删除后判断容量并裂块，不裂块直接写入文件
     void merge(Block& block,int pos,int prev_pos){
-        //最后一块，考虑能否与前面一块合并
         if(block.header.size >= CAPACITY / 4){
             updateBlockCached(block,pos);
             return;
         }
+        //最后一块，考虑能否与前面一块合并
         if(block.header.next == -1){
             if(prev_pos != - 1) {
                 Block prev_block;
@@ -297,7 +296,7 @@ public:
         while(cursor != -1){
             readHeaderCached(block.header,cursor);
             if(entry <= block.header.max_Entry){//这个块中有index
-                const Block* target = BlockCache.findData(cursor);
+                const Block* target = BlockCache.visitData(cursor);
                 //未命中
                 if(target == nullptr){
                     readBlockCached(block, cursor);
@@ -324,7 +323,7 @@ public:
         while(cursor != -1){
             readHeaderCached(block.header,cursor);
             if(entry <= block.header.max_Entry){//这个块中有index
-                const Block* target = BlockCache.findData(cursor);
+                const Block* target = BlockCache.visitData(cursor);
                 if(target == nullptr){
                     readBlockCached(block,cursor);
                     target = &block;
@@ -343,7 +342,7 @@ public:
                 //处理整块
                 int current = block.header.next;
                 while(current != -1){
-                    const Block* whole = BlockCache.findData(current);
+                    const Block* whole = BlockCache.visitData(current);
                     if(whole == nullptr) {
                         readBlockCached(block,current);
                         whole = &block;

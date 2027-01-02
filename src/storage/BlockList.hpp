@@ -43,7 +43,7 @@ struct Block{
 };
 
 MemoryRiver<Block> storage;
-LRUCache<BlockHeader> HeaderCache{1024};
+LRUCache<BlockHeader> HeaderCache{64};
 LRUCache<Block> BlockCache{8};
 int head = -1;
 
@@ -156,7 +156,7 @@ public:
         block.header.next = appendBlockCached(newBlock);
         updateBlockCached(block,pos);
     }
-    //负责删除后判断容量并裂块，不裂块直接写入文件
+    //负责删除后判断容量并合并块，不并块直接写入文件
     void merge(Block& block,int pos,int prev_pos){
         if(block.header.size >= CAPACITY / 4){
             updateBlockCached(block,pos);
@@ -363,13 +363,18 @@ public:
     //遍历所有的值，放入传入的空容器container中
     void enumerate(std::vector<int>& container){
         Block block;
+        const Block* target = nullptr;
         int cursor = head;
         while(cursor != -1){
-            readBlockCached(block,cursor);
-            for(int i = 0; i < block.header.size; i++){
-                container.push_back(block.data[i].value);
+            target = BlockCache.visitData(cursor);
+            if(target == nullptr) {
+                readBlockCached(block,cursor);
+                target = &block;
             }
-            cursor = block.header.next;
+            for(int i = 0; i < target->header.size; i++){
+                container.push_back(target->data[i].value);
+            }
+            cursor = target->header.next;
         }
     }
 };

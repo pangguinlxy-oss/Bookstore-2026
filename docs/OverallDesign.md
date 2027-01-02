@@ -18,9 +18,9 @@
 
 **2. 读取与解析。** `run()` 逐行读取标准输入并跳过纯空格行。`Parser` 检查命令文法和参数格式，成功时返回 `std::unique_ptr<Statement>`，失败时抛出解析异常。
 
-**3. 执行与输出。** `run()` 通过 `ExecutionContext` 将登录栈和各 `Manager` 的引用传给 `Statement::execute()`。`Statement`保存本条命令的参数，并调用相关 `Manager` 执行操作。若命令因权限不足、图书不存在等原因执行失败，`execute()` 抛出执行异常。
+**3. 执行与输出。** `run()` 通过 `ExecutionContext` 将登录栈和各 `Manager` 的引用传给 `Statement::execute()`。`Statement`保存本条命令的参数，并调用相关 `Manager` 执行操作。若命令因权限不足、图书不存在等原因执行失败，`execute()` 设置commandFailed = true 或抛出执行异常。
 
-**4. 记录操作日志。** `BookStore::run()` 在处理每条非空白命令前取得当前操作者，在本轮处理结果确定后调用 `LogManager`，将操作者、命令摘要和处理结果追加到系统日志文件。解析失败和执行失败也记录结果.
+**4. 记录操作日志。** `BookStore::run()` 在处理每条非空白命令前取得当前操作者，在本轮处理结果确定后调用 `LogManager`，将操作者、命令摘要和处理结果追加到系统日志文件。解析失败和执行失败也记录结果。
 
 **5. 退出。** 读到 EOF 或收到合法的 `quit`、`exit` 命令时，`run()` 结束。登录栈随本次运行结束而清空，已经写入文件的业务数据可在下次启动时继续使用。
 
@@ -208,8 +208,6 @@ Validator<T> expect(const T& value);
 
 #### 语句执行
 
-`run()` 在解析成功后调用 `fillLog()`，由各派生类将命令名及操作摘要写入 `Log`，随后执行命令。`ShowStmt::fillLog()` 将 ISBN、书名、作者或关键词的筛选值写入 `log.target`，无筛选条件时填 `all`。`BuyStmt::fillLog()` 将 ISBN 和购买数量以空格连接后写入 `log.target`。
-
 ```cpp
 class Statement {
 private:
@@ -240,8 +238,6 @@ public:
     AccountManager();         
     void openAccountManager(); // 打开已有账户记录和索引
     void initAccountManager(); // 初始化账户存储并写入根账户及索引
-    int getPrivilege(const std::string& userID);        // 查询已存在账户的权限
-    std::string getPassword(const std::string& userID);  // 读取已存在账户的密码
     int findAccount(const std::string& userID);          // 返回记录偏移，找不到时返回 -1
     void addAccount(const Account& target);              // 追加账户记录并建立索引
     void deleteAccount(int offset, const std::string& userID); // 按用户 ID 和记录偏移删除账户索引项
@@ -249,10 +245,6 @@ public:
     void updateAccount(Account& new_object, int offset); // 在原文件偏移处写回账户记录
 };
 ```
-
-`PasswdStmt::execute()` 通过 `findAccount()` 取得账户记录的文件偏移，再用 `readAccount()` 读取记录。提供旧密码时，用已读取的记录验证密码。省略旧密码时，要求当前会话的权限为 7。校验通过后修改同一份记录，再用 `updateAccount()` 写回原偏移。
-
-`DeleteStmt::execute()` 通过 `findAccount()` 取得目标账户的文件偏移，确认目标账户未出现在登录栈中后，将偏移和用户 ID 一起传给 `deleteAccount()`。该接口从 `account_index.dat` 删除对应索引项，原记录仍保留在 `accounts.dat` 中。同一用户 ID 再次注册时会追加新记录，并建立指向新偏移的索引。
 
 ```cpp
 //持有图书记录文件及 ISBN、书名、关键词和作者索引
@@ -360,7 +352,7 @@ template<class T>
 class LRUCache {
 public:
     explicit LRUCache(std::size_t capacity);
-    const T* findData(int offset);//命中时返回只读指针，未命中返回nullptr
+    const T* visitData(int offset);//命中时返回只读指针，未命中返回nullptr
     bool visitData(int offset,T& result); //命中时返回true并写入result，未命中返回false
     void putData(int offset, const T& value); // 更新或插入数据，移到队尾并处理容量淘汰
     void eraseData(int offset); // 删除指定偏移的缓存项，未找到时不做操作
@@ -373,8 +365,8 @@ template<long long keyCapacity>
 class BlockList {
 private:
     MemoryRiver<Block> storage;
-    LRUCache<BlockHeader> HeaderCache{1024}; // 按文件偏移缓存块头
-    LRUCache<Block> BlockCache{8}; // 按文件偏移缓存完整块
+    LRUCache<BlockHeader> HeaderCache{64}; // 按文件偏移缓存最多 64 个块头
+    LRUCache<Block> BlockCache{8}; // 按文件偏移缓存最多 8 个完整块
     int head = -1;  // 首块的文件偏移，-1 表示空链表
 
 public:
@@ -493,8 +485,6 @@ struct Log {
 ```
 
 #### 索引项与文件块
-
-每块最多保存 512 条有效索引项。块内数组多预留一个位置，用于插入后判断是否分块。容量决定索引块在文件中的二进制布局，由不同容量的程序生成的索引文件需要重建后才能使用。
 
 ```cpp
 constexpr int CAPACITY = 512;

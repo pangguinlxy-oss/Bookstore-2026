@@ -1,17 +1,4 @@
 #include "AccountManager.hpp"
-int AccountManager::getPrivilege(const string& userID){
-    //确保该userID一定存在
-    Account target{};
-    accounts_.read(target,accountIndex.Find(userID));
-    return target.privilege;
-}
-
-std::string AccountManager::getPassword(const string& userID){
-    Account target{};
-    accounts_.read(target,accountIndex.Find(userID));
-    return (std::string)target.Password;
-}
-
 void AccountManager::addAccount(const Account& target){
     accountIndex.Insert(target.UserID,accounts_.write(target));
 }

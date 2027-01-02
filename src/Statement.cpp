@@ -107,22 +107,24 @@ void ExitStmt::execute(ExecutionContext& context) {
 }
 
 void SuStmt::execute(ExecutionContext& context) {
-    if(context.accountManager_.findAccount(UserID) == -1) throw OperationResult::ExecutionError;
+    int offset = context.accountManager_.findAccount(UserID);
+    if(offset == -1) throw OperationResult::ExecutionError;
+    Account target{};
+    context.accountManager_.readAccount(target, offset);
     int cur_privilege = 0;
     if(!context.loginStack.empty()) {
         cur_privilege = context.loginStack.back().privilege;
     }
-    int target_privilege = context.accountManager_.getPrivilege(UserID);
     if(Password == std::nullopt){
-        if(cur_privilege > target_privilege) {
-            context.loginStack.push_back(LogInEntry{UserID,std::nullopt,target_privilege});
+        if(cur_privilege > target.privilege) {
+            context.loginStack.push_back(LogInEntry{UserID,std::nullopt,target.privilege});
             return;
         }
         else throw OperationResult::ExecutionError;
     }
     else{
-        if(Password != context.accountManager_.getPassword(UserID)) throw OperationResult::ExecutionError;
-        context.loginStack.push_back(LogInEntry{UserID,std::nullopt,target_privilege});
+        if(Password != target.Password) throw OperationResult::ExecutionError;
+        context.loginStack.push_back(LogInEntry{UserID,std::nullopt,target.privilege});
     }
 }
 

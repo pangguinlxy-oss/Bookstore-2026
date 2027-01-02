@@ -17,7 +17,7 @@ public:
     Validator& Or;
     Validator& but;
     Validator& Not(){
-        converse = true;
+        converse = !converse;
         return *this;                 
     }
     Validator& toBe(const T& other){

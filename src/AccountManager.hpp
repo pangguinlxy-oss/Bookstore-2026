@@ -36,10 +36,8 @@ public:
         int offset = accounts_.write(Account{"root","sjtu","root","7"});
         accountIndex.Insert("root",offset);
     }
-    int getPrivilege(const string& userID);
     //找到返回文件偏移量，没找到返回-1
     int findAccount(const string& userID) { return accountIndex.Find(userID);}
-    std::string getPassword(const string& userID);
     void addAccount(const Account&);
     void deleteAccount(int,const string&);
     void readAccount(Account&,int);
